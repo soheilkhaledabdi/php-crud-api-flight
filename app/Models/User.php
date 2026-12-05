@@ -1,9 +1,8 @@
 <?php
 
-namespace App\Models;
+declare(strict_types=1);
 
-use App\Database\Database;
-use PDO;
+namespace App\Models;
 
 class User
 {
@@ -11,49 +10,43 @@ class User
         public ?int $id = null,
         public ?string $name = null,
         public ?string $email = null,
+        public ?string $password = null,
+        public ?string $createdAt = null,
+        public ?string $updatedAt = null,
     ) {
     }
 
-    public static function getAll(): array
+    public static function fromArray(array $row): self
     {
-        $db = Database::getInstance()->getConnection();
-        $stmt = $db->query('SELECT id, name, email, created_at, updated_at FROM users');
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        return new self(
+            id: isset($row['id']) ? (int) $row['id'] : null,
+            name: $row['name'] ?? null,
+            email: $row['email'] ?? null,
+            password: $row['password'] ?? null,
+            createdAt: $row['created_at'] ?? null,
+            updatedAt: $row['updated_at'] ?? null,
+        );
     }
 
-    public static function getById($id)
+    public function toArray(bool $includePassword = false): array
     {
-        $db = Database::getInstance()->getConnection();
-        $stmt = $db->prepare('SELECT id, name, email, created_at, updated_at FROM users WHERE id = :id');
-        $stmt->bindParam(':id', $id, PDO::PARAM_INT);
-        $stmt->execute();
-        return $stmt->fetch(PDO::FETCH_ASSOC);
+        $data = [
+            'id' => $this->id,
+            'name' => $this->name,
+            'email' => $this->email,
+            'created_at' => $this->createdAt,
+            'updated_at' => $this->updatedAt,
+        ];
+
+        if ($includePassword) {
+            $data['password'] = $this->password;
+        }
+
+        return $data;
     }
 
-    public function save(): void
+    public function toPublicArray(): array
     {
-        $db = Database::getInstance()->getConnection();
-        $stmt = $db->prepare('INSERT INTO users (name, email, created_at, updated_at) VALUES (:name, :email, NOW(), NOW())');
-        $stmt->bindParam(':name', $this->name);
-        $stmt->bindParam(':email', $this->email);
-        $stmt->execute();
-    }
-
-    public function update(): void
-    {
-        $db = Database::getInstance()->getConnection();
-        $stmt = $db->prepare('UPDATE users SET name = :name, email = :email, updated_at = NOW() WHERE id = :id');
-        $stmt->bindParam(':id', $this->id, PDO::PARAM_INT);
-        $stmt->bindParam(':name', $this->name);
-        $stmt->bindParam(':email', $this->email);
-        $stmt->execute();
-    }
-
-    public static function delete($id): void
-    {
-        $db = Database::getInstance()->getConnection();
-        $stmt = $db->prepare('DELETE FROM users WHERE id = :id');
-        $stmt->bindParam(':id', $id, PDO::PARAM_INT);
-        $stmt->execute();
+        return $this->toArray(false);
     }
 }

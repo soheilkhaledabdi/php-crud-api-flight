@@ -1,0 +1,23 @@
+{
+    "invalid_input": "The provided input is invalid.",
+    "route_not_found": "The requested route was not found.",
+    "internal_error": "An unexpected error occurred.",
+    "unauthorized": "Unauthorized.",
+    "forbidden": "Forbidden.",
+    "too_many_requests": "Too many requests. Please try again later.",
+    "api_welcome": "Flight CRUD API v1",
+    "health_ok": "OK",
+    "users_list": "Users retrieved successfully.",
+    "users_created": "User created successfully.",
+    "users_not_created": "User could not be created.",
+    "users_updated": "User updated successfully.",
+    "users_not_updated": "User could not be updated.",
+    "users_deleted": "User deleted successfully.",
+    "users_not_deleted": "User could not be deleted.",
+    "users_not_found": "User not found.",
+    "users_found": "User retrieved successfully.",
+    "email_already_exists": "A user with this email already exists.",
+    "login_success": "Login successful.",
+    "login_failed": "Invalid email or password.",
+    "token_invalid": "Invalid or expired token."
+}

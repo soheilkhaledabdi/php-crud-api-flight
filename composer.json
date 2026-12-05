@@ -18,20 +18,33 @@
     },
     "require": {
         "php": "^8.2",
+        "firebase/php-jwt": "^7.0",
         "flightphp/core": "^3.18.1",
         "geekgroveofficial/php-smart-validator": "^1.0",
-        "vlucas/phpdotenv": "^5.6",
-        "robmorgan/phinx": "^0.16.6"
+        "monolog/monolog": "^3.8",
+        "robmorgan/phinx": "^0.16.6",
+        "vlucas/phpdotenv": "^5.6"
     },
     "require-dev": {
-        "pestphp/pest": "^3.8"
+        "friendsofphp/php-cs-fixer": "^3.68",
+        "pestphp/pest": "^3.8|^4.0",
+        "phpstan/phpstan": "^2.1"
     },
     "config": {
         "allow-plugins": {
             "pestphp/pest-plugin": true
+        },
+        "sort-packages": true,
+        "platform": {
+            "php": "8.2.99"
         }
     },
     "scripts": {
-        "test": "pest"
+        "serve": "php -S localhost:8000 -t public public/index.php",
+        "migrate": "phinx migrate -e development",
+        "seed": "phinx seed:run -e development",
+        "test": "pest",
+        "analyse": "phpstan analyse --memory-limit=512M",
+        "fix": "php-cs-fixer fix --config=.php-cs-fixer.php"
     }
 }

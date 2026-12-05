@@ -1,16 +1,32 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Actions\Users;
 
-use App\Models\User;
+use App\Exceptions\ConflictException;
+use App\Repositories\UserRepository;
 
 class Create
 {
     public static function execute(array $data): array
     {
-        $user = new User(name: $data['name'], email: $data['email']);
-        $user->save();
+        $repository = new UserRepository();
 
-        return ['message' => getMessage('users_created'), 'status' => true];
+        if ($repository->emailExists($data['email'])) {
+            throw new ConflictException(getMessage('email_already_exists'));
+        }
+
+        $passwordHash = isset($data['password'])
+            ? password_hash((string) $data['password'], PASSWORD_DEFAULT)
+            : null;
+
+        $user = $repository->create(
+            name: $data['name'],
+            email: $data['email'],
+            passwordHash: $passwordHash,
+        );
+
+        return $user->toPublicArray();
     }
 }

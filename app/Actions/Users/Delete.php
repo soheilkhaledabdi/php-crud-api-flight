@@ -1,15 +1,20 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Actions\Users;
 
-use App\Models\User;
+use App\Exceptions\NotFoundException;
+use App\Repositories\UserRepository;
 
 class Delete
 {
-    public static function execute(int $id): array
+    public static function execute(int $id): void
     {
-        User::delete($id);
+        $deleted = (new UserRepository())->delete($id);
 
-        return ['message' => getMessage('users_deleted'), 'status' => true];
+        if (! $deleted) {
+            throw new NotFoundException(getMessage('users_not_found'));
+        }
     }
 }

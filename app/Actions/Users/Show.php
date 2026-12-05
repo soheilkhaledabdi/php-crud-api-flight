@@ -1,19 +1,22 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Actions\Users;
 
-use App\Models\User;
+use App\Exceptions\NotFoundException;
+use App\Repositories\UserRepository;
 
 class Show
 {
     public static function execute(int $id): array
     {
-        $user = User::getById($id);
+        $user = (new UserRepository())->findById($id);
 
-        if ($user !== false) {
-            return ['message' => getMessage('users_found'), 'status' => true, 'data' => $user];
+        if ($user === null) {
+            throw new NotFoundException(getMessage('users_not_found'));
         }
 
-        return ['message' => getMessage('users_not_found'), 'status' => false];
+        return $user->toPublicArray();
     }
 }

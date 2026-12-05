@@ -1,5 +1,11 @@
-vendor
+/vendor
 /.idea
 /.vscode
 *.DS_Store
 .env
+.phpunit.result.cache
+.php-cs-fixer.cache
+/storage/logs/*
+!/storage/logs/.gitkeep
+/storage/rate-limits/*
+!/storage/rate-limits/.gitkeep

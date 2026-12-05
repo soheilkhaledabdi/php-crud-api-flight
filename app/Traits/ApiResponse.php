@@ -1,23 +1,31 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Traits;
 
 use Flight;
 
 trait ApiResponse
 {
-    public function success(array $data, string $message = 'Success', int $code = 200)
+    public function success(mixed $data = [], string $message = 'Success', int $code = 200, array $meta = []): void
     {
-        return Flight::json([
+        $payload = [
             'data' => $data,
             'status' => true,
             'message' => $message,
-        ], $code);
+        ];
+
+        if ($meta !== []) {
+            $payload['meta'] = $meta;
+        }
+
+        Flight::json($payload, $code);
     }
 
-    public function failed(?array $data = null, string $message = 'Fail', int $code = 500)
+    public function failed(mixed $data = [], string $message = 'Fail', int $code = 500): void
     {
-        return Flight::json([
+        Flight::json([
             'data' => $data,
             'status' => false,
             'message' => $message,

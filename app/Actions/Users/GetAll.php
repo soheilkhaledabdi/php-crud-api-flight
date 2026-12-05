@@ -1,13 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Actions\Users;
 
-use App\Models\User;
+use App\Repositories\UserRepository;
 
 class GetAll
 {
-    public static function execute()
+    public static function execute(int $page = 1, int $perPage = 15, ?string $search = null): array
     {
-        return User::getAll();
+        return (new UserRepository())->findAll($page, $perPage, $search);
     }
 }

@@ -1,175 +1,135 @@
-## PHP CRUD API with Flight Framework
+# PHP CRUD API with Flight Framework
 
-### Description
+A modernized, production-oriented REST API built with [Flight PHP](https://docs.flightphp.com/).
 
-This project is a simple CRUD API built using the [Flight PHP framework](https://docs.flightphp.com/). It provides a basic structure to quickly set up a PHP application with CRUD operations and database connectivity.
+## Features
 
-### Features
+- Flight PHP v3 with versioned routes under `/api/v1`
+- JWT authentication (`POST /api/v1/auth/login`)
+- User CRUD with pagination, search, and partial `PATCH` updates
+- Repository layer, domain exceptions, and consistent JSON responses
+- CORS, request IDs, rate limiting, and Monolog logging
+- Phinx migrations + seeders
+- Docker Compose (`app`, `mysql`, `adminer`)
+- OpenAPI docs at `/docs`
+- Pest tests, PHPStan, and PHP-CS-Fixer
 
-- Lightweight and fast setup with the Flight framework (v3.19).
-- Basic CRUD (Create, Read, Update, Delete) operations for a `User` resource.
-- Routes grouped under `/users` and resolved lazily (`Flight::group()` + `Class->method` strings), so controllers are only instantiated when their route actually matches.
-- Consistent JSON responses, including for 404 (`Flight::map('notFound', ...)`) and uncaught errors (`Flight::map('error', ...)`).
-- Configurable database connection via `.env`.
-- Suitable for development with Apache, Nginx, or PHP's built-in server.
-
-### Prerequisites
-
-Before you begin, ensure you have the following installed on your machine:
-
-- PHP 8.2 or higher
-- A web server (Apache, Nginx, or PHP's built-in server)
-- Composer (for dependency management)
-- A MySQL or MariaDB database server
-
-### Installation
-
-Follow these steps to set up the project:
-
-1. **Clone the Repository:**
-
-    ```bash
-    git clone https://github.com/soheilkhaledabdi/php-crud-api-flight.git
-    cd php-crud-api-flight
-    ```
-
-2. **Install Dependencies:**
-
-    Install the Flight framework and other dependencies using Composer:
-
-    ```bash
-    composer install
-    ```
-
-3. **Configure the Database:**
-
-     Copy the .env.example file to .env:
-     ```bash
-     cp .env.example .env
-     ```
-     - **Configure the Database:** Update the .env file with your database credentials.
-
-4. **Run Database Migrations:**
-
-     Use Phinx to run the database migrations:
-
-     ```bash
-     vendor/bin/phinx migrate
-     ```
-
-5. **Set Up a Web Server:**
-
-    You can use Apache, Nginx, or PHP’s built-in server to run the project. Choose one of the following options:
-
-    - **Using PHP’s Built-In Server:**
-
-      Navigate to the `public` directory and start the PHP server:
-
-      ```bash
-      cd public
-      php -S localhost:8000
-      ```
-
-      Now, open your web browser and visit `http://localhost:8000`.
-
-    - **Using Apache or Nginx:**
-
-      Set the document root to the `public` directory of the project. Configure the server to point to `public/index.php`.
-
-      For Apache, you might set up a virtual host like this:
-
-      ```apache
-      <VirtualHost *:80>
-            ServerName yoursite.local
-            DocumentRoot /path/to/php-crud-api-flight/public
-            <Directory /path/to/php-crud-api-flight/public>
-                 AllowOverride All
-                 Require all granted
-            </Directory>
-      </VirtualHost>
-      ```
-
-      For Nginx, your server block might look like this:
-
-      ```nginx
-      server {
-            listen 80;
-            server_name yoursite.local;
-            root /path/to/php-crud-api-flight/public;
-
-            index index.php index.html index.htm;
-
-            location / {
-                 try_files $uri $uri/ /index.php?$query_string;
-            }
-
-            location ~ \.php$ {
-                 include snippets/fastcgi-php.conf;
-                 fastcgi_pass unix:/var/run/php/php8.2-fpm.sock;
-                 fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
-                 include fastcgi_params;
-            }
-      }
-      ```
-
-6. **Testing the Application:**
-
-    Once your server is set up, navigate to the URL configured (e.g., `http://localhost:8000` or `http://yoursite.local`) and test the CRUD functionality below.
-
-### API Endpoints
-
-All routes are grouped under `/users` and return JSON in the shape `{ "data": ..., "status": bool, "message": string }`.
-
-| Method | Endpoint      | Description       | Body                          |
-|--------|---------------|--------------------|--------------------------------|
-| GET    | `/users`      | List all users     | -                               |
-| GET    | `/users/{id}` | Get a single user  | -                               |
-| POST   | `/users`      | Create a user      | `{ "name": "...", "email": "..." }` |
-| PUT    | `/users/{id}` | Update a user      | `{ "name": "...", "email": "..." }` |
-| DELETE | `/users/{id}` | Delete a user      | -                               |
-
-Example:
+## Quick start with Docker
 
 ```bash
-curl -X POST http://localhost:8000/users \
-    -H "Content-Type: application/json" \
-    -d '{"name": "Ada Lovelace", "email": "ada@example.com"}'
+cp .env.example .env
+docker compose up --build -d
 ```
-## Testing
 
-The test suite uses [Pest](https://pestphp.com/) and requires a MySQL or MariaDB database.
+Services:
 
-1. Install the project dependencies:
+| Service | URL |
+|---------|-----|
+| API | http://localhost:8000 |
+| Health | http://localhost:8000/health |
+| Docs | http://localhost:8000/docs |
+| Adminer (optional) | `docker compose --profile tools up -d adminer` → http://localhost:8080 |
+| MySQL (host) | `localhost:3307` |
 
-   ```bash
-   composer install
-   ```
+Default seeded admin:
 
-2. Create a separate database for testing and configure its credentials in your `.env` file.
+- email: `admin@example.com`
+- password: `password`
 
-3. Run the database migrations:
+## Local setup (without Docker)
 
-   ```bash
-   vendor/bin/phinx migrate
-   ```
+Requirements: PHP 8.2+, Composer, MySQL/MariaDB
 
-4. Run the test suite:
+```bash
+cp .env.example .env
+composer install
+vendor/bin/phinx migrate
+vendor/bin/phinx seed:run
+composer serve
+```
 
-   ```bash
-   composer test
-   ```
+## API overview
 
-> **Important:** Use a dedicated test database. The test suite clears the `users` table between tests to keep each test isolated.
-### Validation Package
+Authenticate first:
 
-We use the `php-smart-validator` package for validation. You can find more information and the source code at the following link:
+```bash
+curl -s -X POST http://localhost:8000/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"admin@example.com","password":"password"}'
+```
 
-https://github.com/geekGroveOfficial/php-smart-validator
+Use the returned Bearer token:
 
-### Contributing
+```bash
+TOKEN=... # from login response
 
-If you wish to contribute to this project, please fork the repository, create a new branch for your feature or bug fix, and submit a pull request.
+curl -s http://localhost:8000/api/v1/users?page=1&per_page=10&search=ada \
+  -H "Authorization: Bearer $TOKEN"
 
-### License
+curl -s -X POST http://localhost:8000/api/v1/users \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Ada Lovelace","email":"ada@example.com","password":"secret123"}'
 
-This project is open-source and available under the [MIT License](LICENSE).
+curl -s -X PATCH http://localhost:8000/api/v1/users/1 \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Ada"}'
+```
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| GET | `/health` | no | Health check |
+| GET | `/docs` | no | Swagger UI |
+| GET | `/api/v1` | no | API root |
+| POST | `/api/v1/auth/login` | no | Login / JWT |
+| GET | `/api/v1/users` | yes | List users |
+| GET | `/api/v1/users/{id}` | yes | Show user |
+| POST | `/api/v1/users` | yes | Create user |
+| PUT | `/api/v1/users/{id}` | yes | Replace user |
+| PATCH | `/api/v1/users/{id}` | yes | Partial update |
+| DELETE | `/api/v1/users/{id}` | yes | Delete user |
+
+Response shape:
+
+```json
+{
+  "data": {},
+  "status": true,
+  "message": "...",
+  "meta": {}
+}
+```
+
+## Quality tooling
+
+```bash
+composer test
+composer analyse
+composer fix
+```
+
+Configure a dedicated test database (`DB_TEST_NAME=flight_api_test`) before running tests.
+
+## Project layout
+
+```
+app/
+  Actions/          Use-case classes
+  Controllers/      HTTP layer
+  Exceptions/       Domain/HTTP exceptions
+  Middleware/       Auth, CORS, rate limit, request id
+  Models/           Entities/DTOs
+  Repositories/     Persistence
+  Services/         JWT, logger, rate limiter
+database/
+  migrations/
+  seeds/
+docs/openapi.yaml
+public/index.php
+routes/api.php
+```
+
+## License
+
+MIT

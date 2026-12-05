@@ -1,8 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests;
 
 use App\Database\Database;
+use App\Services\JwtService;
+use Flight;
 use PDO;
 use PHPUnit\Framework\TestCase as BaseTestCase;
 
@@ -15,28 +19,44 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         $this->db = Database::getInstance()->getConnection();
-
-        // Start every test with an empty users table.
         $this->db->exec('DELETE FROM users');
 
-        // Flight uses a shared response object, so clear any response
-        // body left behind by a previous test.
-        \Flight::response()->clearBody();
-
-        // Reset the status code as well.
-        \Flight::response()->status(200);
-
-	\Flight::request()->data->setData([]);
+        Flight::response()->clear();
+        Flight::response()->status(200);
+        Flight::request()->data->setData([]);
+        Flight::request()->query->setData([]);
+        unset($_SERVER['HTTP_AUTHORIZATION']);
     }
 
     protected function tearDown(): void
     {
         $this->db->exec('DELETE FROM users');
 
-        \Flight::response()->clearBody();
-        \Flight::response()->status(200);
-	\Flight::request()->data->setData([]);
+        Flight::response()->clear();
+        Flight::response()->status(200);
+        Flight::request()->data->setData([]);
+        Flight::request()->query->setData([]);
+        unset($_SERVER['HTTP_AUTHORIZATION']);
 
         parent::tearDown();
+    }
+
+    protected function authHeaderFor(int $userId = 1, string $email = 'admin@example.com'): string
+    {
+        $token = (new JwtService())->issue([
+            'sub' => $userId,
+            'email' => $email,
+            'name' => 'Admin User',
+        ]);
+
+        return 'Bearer ' . $token;
+    }
+
+    protected function decodeFlightResponse(): array
+    {
+        $body = Flight::response()->getBody();
+        $decoded = json_decode($body, true);
+
+        return is_array($decoded) ? $decoded : [];
     }
 }

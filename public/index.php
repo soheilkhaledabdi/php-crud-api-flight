@@ -1,38 +1,67 @@
 <?php
 
-// Flight turns every reported PHP error into a thrown exception (see Engine::handleError),
-// which would otherwise let a harmless E_DEPRECATED notice (e.g. from a dependency) blow up
-// a request as a 500 instead of just being logged.
+declare(strict_types=1);
+
+use App\Exceptions\HttpException;
+use App\Middleware\CorsMiddleware;
+use App\Middleware\RequestIdMiddleware;
+use App\Services\LoggerService;
+
 error_reporting(E_ALL & ~E_DEPRECATED);
 
-require '../vendor/autoload.php';
+require dirname(__DIR__) . '/vendor/autoload.php';
 
-Flight::map('notFound', function () {
-    Flight::response()
-        ->status(404)
-        ->header('Content-Type', 'application/json')
-        ->write(json_encode([
-            'data' => [],
-            'status' => false,
-            'message' => getMessage('route_not_found'),
-        ]))
-        ->send();
+Flight::before('start', static function (): void {
+    $params = [];
+    (new CorsMiddleware())->before($params);
+    (new RequestIdMiddleware())->before($params);
 });
 
-Flight::map('error', function (Throwable $exception) {
-    error_log($exception);
-
-    Flight::response()
-        ->status(500)
-        ->header('Content-Type', 'application/json')
-        ->write(json_encode([
-            'data' => [],
-            'status' => false,
-            'message' => getMessage('internal_error'),
-        ]))
-        ->send();
+Flight::map('notFound', static function (): void {
+    Flight::jsonHalt([
+        'data' => [],
+        'status' => false,
+        'message' => getMessage('route_not_found'),
+    ], 404);
 });
 
-require '../routes/api.php';
+Flight::map('error', static function (Throwable $exception): void {
+    $logger = LoggerService::get();
+    $requestId = $_SERVER['REQUEST_ID'] ?? null;
+
+    if ($exception instanceof HttpException) {
+        $logger->warning($exception->getMessage(), [
+            'status' => $exception->getStatusCode(),
+            'request_id' => $requestId,
+        ]);
+
+        Flight::jsonHalt([
+            'data' => $exception->getErrors(),
+            'status' => false,
+            'message' => $exception->getMessage(),
+        ], $exception->getStatusCode());
+    }
+
+    $logger->error($exception->getMessage(), [
+        'exception' => $exception::class,
+        'file' => $exception->getFile(),
+        'line' => $exception->getLine(),
+        'request_id' => $requestId,
+        'trace' => $exception->getTraceAsString(),
+    ]);
+
+    $debug = (bool) app_config('debug', false);
+
+    Flight::jsonHalt([
+        'data' => $debug ? [
+            'exception' => $exception::class,
+            'detail' => $exception->getMessage(),
+        ] : [],
+        'status' => false,
+        'message' => getMessage('internal_error'),
+    ], 500);
+});
+
+require dirname(__DIR__) . '/routes/api.php';
 
 Flight::start();
